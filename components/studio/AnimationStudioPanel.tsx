@@ -94,7 +94,7 @@ export default function AnimationStudioPanel({
     setPresetImportStatus('Saved timeline preset: ' + name);
   };
   const loadTimelinePreset = (preset: (typeof savedTimelinePresets)[number]) => {
-    setKeyframes(preset.frames); setTimelineDuration(preset.duration); setTimelineEasing(preset.easing); setTimelineRepeat(preset.repeat); setTracks(preset.tracks);
+    pushTimelineUndo(preset.frames); setTimelineDuration(preset.duration); setTimelineEasing(preset.easing); setTimelineRepeat(preset.repeat); setTracks(preset.tracks);
     setFrame(preset.frames[preset.frames.length - 1] || frame); setPlayhead(0); setIsPlaying(false);
     setPresetImportStatus('Loaded timeline preset: ' + preset.name);
   };
@@ -118,7 +118,7 @@ export default function AnimationStudioPanel({
   const pasteFrame = () => { if(!copiedFrame)return; const pasted={...copiedFrame,id:`frame-${frame.at}-${Date.now()}`,at:frame.at}; pushTimelineUndo([...keyframes.filter(k=>k.at!==frame.at),pasted].sort((a,b)=>a.at-b.at)); setFrame(pasted); };
   const loadHeroPreset = () => {
     setHeroMotionBundle(true);
-    setKeyframes([
+    pushTimelineUndo([
       { id: 'hero-0', at: 0, x: 0, y: 35, scale: 0.94, rotate: 0, opacity: 0, blur: 5 },
       { id: 'hero-25', at: 25, x: 0, y: 15, scale: 0.97, rotate: 0, opacity: 0.5, blur: 2 },
       { id: 'hero-50', at: 50, x: 0, y: 4, scale: 0.99, rotate: 0, opacity: 0.9, blur: 0 },
