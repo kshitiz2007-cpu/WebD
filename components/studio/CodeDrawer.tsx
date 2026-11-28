@@ -35,6 +35,7 @@ interface CodeDrawerProps {
   onSelectFile: (path: string) => void;
   onUpdateFile: (path: string, content: string) => void;
   onRevertFile: (path: string) => void;
+  onCreateFile: (path: string, content: string) => void;
 }
 
 export default function CodeDrawer({
@@ -46,6 +47,7 @@ export default function CodeDrawer({
   onSelectFile,
   onUpdateFile,
   onRevertFile,
+  onCreateFile,
 }: CodeDrawerProps) {
   const code = files[activeFilePath] ?? '';
   const orig = originalFiles[activeFilePath] ?? '';
@@ -60,6 +62,10 @@ export default function CodeDrawer({
   const [wordWrap, setWordWrap] = useState<'on' | 'off'>('on');
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newFilePath, setNewFilePath] = useState('');
+  const [newRoutePath, setNewRoutePath] = useState('');
+  const [createError, setCreateError] = useState('');
 
   const formatFnRef = useRef<(() => void) | null>(null);
   const onUpdateFileRef = useRef(onUpdateFile);
@@ -114,6 +120,41 @@ export default function CodeDrawer({
     return Object.keys(files).filter((p) => files[p] !== originalFiles[p]);
   }, [files, originalFiles]);
 
+  const createFile = (rawPath: string, content?: string) => {
+    const path = rawPath.trim().replace(/\\\\/g, '/').replace(/^\\/+|\\/+$/g, '');
+    if (!path || path.split('/').some((segment) => !segment || segment === '.' || segment === '..')) {
+      setCreateError('Enter a valid project-relative path (no .. segments).');
+      return;
+    }
+    if (files[path]) {
+      setCreateError('A file with this path already exists.');
+      return;
+    }
+    const ext = path.split('.').pop()?.toLowerCase();
+    const starter = content ?? (ext === 'tsx' || ext === 'jsx'
+      ? "export default function Page() {\\n  return (\\n    <main>New page</main>\\n  );\\n}\\n"
+      : ext === 'css' ? "/* Styles */\\n"
+      : ext === 'json' ? "{}\\n"
+      : ext === 'md' ? "# New file\\n"
+      : '');
+    onCreateFile(path, starter);
+    onSelectFile(path);
+    setNewFilePath('');
+    setCreateError('');
+    setShowCreate(false);
+  };
+  const createRoute = () => {
+    const route = newRoutePath.trim().replace(/^\\/+|\\/+$/g, '');
+    if (route.split('/').some((segment) => !segment || segment === '.' || segment === '..' || !/^[a-zA-Z0-9._-]+$/.test(segment))) {
+      setCreateError('Use route segments like about, blog/post or dashboard/settings.');
+      return;
+    }
+    const path = route ? `app/${route}/page.tsx` : 'app/page.tsx';
+    const pageName = route.split('/').filter(Boolean).pop() || 'Home';
+    const content = `export default function Page() {\\n  return (\\n    <main className="min-h-screen p-8">\\n      <h1 className="text-3xl font-bold">${pageName.charAt(0).toUpperCase() + pageName.slice(1)}</h1>\\n    </main>\\n  );\\n}\\n`;
+    createFile(path, content);
+    setNewRoutePath('');
+  };
   const handleApplyNow = useCallback(() => {
     if (draftCode === code) return;
     setLastCommittedCode(draftCode);
@@ -191,6 +232,7 @@ export default function CodeDrawer({
             {hasPendingDraft ? 'Draft…' : 'Synced'}
           </span>
 
+          <button type="button" onClick={() => { setShowCreate(v => !v); setCreateError(''); }} className="inline-flex h-7 items-center gap-1 rounded border border-slate-700 px-2 text-[11px] text-slate-300 hover:bg-slate-800">+ File / Route</button>
           {modifiedPaths.length > 0 && (
             <span className="hidden 2xl:inline shrink-0 font-mono text-[10px] text-sky-400 whitespace-nowrap">
               {modifiedPaths.length} modified
@@ -312,6 +354,22 @@ export default function CodeDrawer({
         </div>
       </div>
 
+      {showCreate && (
+        <div className="border-b border-slate-800 bg-slate-900/95 px-3 py-2.5 space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); createFile(newFilePath); }}>
+              <input value={newFilePath} onChange={e => setNewFilePath(e.target.value)} placeholder="Nested path e.g. components/ui/Card.tsx" className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-mono text-white placeholder:text-slate-500"/>
+              <button type="submit" className="rounded bg-sky-600 px-2 py-1 text-[11px] font-semibold text-white">Create</button>
+            </form>
+            <form className="flex gap-1" onSubmit={(e) => { e.preventDefault(); createRoute(); }}>
+              <input value={newRoutePath} onChange={e => setNewRoutePath(e.target.value)} placeholder="Route e.g. about or blog/post" className="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-mono text-white placeholder:text-slate-500"/>
+              <button type="submit" className="rounded bg-violet-600 px-2 py-1 text-[11px] font-semibold text-white">Create Route</button>
+            </form>
+          </div>
+          <p className="text-[10px] text-slate-400">Nested file paths are supported. Route creates an App Router page at app/[route]/page.tsx.</p>
+          {createError && <p role="alert" className="text-[10px] text-rose-400">{createError}</p>}
+        </div>
+      )}
       {/* Interactive Monaco Editor Surface */}
       <div className="min-h-0 flex-1 overflow-hidden">
         <MonacoCodeEditor
