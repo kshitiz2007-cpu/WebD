@@ -11,6 +11,8 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  Download,
+  Save,
   X,
 } from 'lucide-react';
 import {
@@ -73,6 +75,33 @@ export default function AnimationStudioPanel({
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const presetFileRef = useRef<HTMLInputElement | null>(null);
   const [presetImportStatus, setPresetImportStatus] = useState('');
+  const [savedTimelinePresets, setSavedTimelinePresets] = useState<Array<{name:string;frames:MotionFrame[];duration:number;easing:string;repeat:string;tracks:typeof tracks}>>([]);
+  const [timelinePresetName, setTimelinePresetName] = useState('My Motion');
+  useEffect(() => {
+    try { const stored = localStorage.getItem('webd-motion-timeline-presets'); if (stored) setSavedTimelinePresets(JSON.parse(stored)); } catch {}
+  }, []);
+  const persistTimelinePresets = (items: typeof savedTimelinePresets) => {
+    setSavedTimelinePresets(items);
+    try { localStorage.setItem('webd-motion-timeline-presets', JSON.stringify(items)); } catch {}
+  };
+  const saveTimelinePreset = () => {
+    if (keyframes.length < 2) return;
+    const name = timelinePresetName.trim() || 'Untitled Motion';
+    const next = [...savedTimelinePresets.filter(p => p.name !== name), {name, frames:keyframes, duration:timelineDuration, easing:timelineEasing, repeat:timelineRepeat, tracks}];
+    persistTimelinePresets(next);
+    setPresetImportStatus('Saved timeline preset: ' + name);
+  };
+  const loadTimelinePreset = (preset: (typeof savedTimelinePresets)[number]) => {
+    setKeyframes(preset.frames); setTimelineDuration(preset.duration); setTimelineEasing(preset.easing); setTimelineRepeat(preset.repeat); setTracks(preset.tracks);
+    setFrame(preset.frames[preset.frames.length - 1] || frame); setPlayhead(0); setIsPlaying(false);
+    setPresetImportStatus('Loaded timeline preset: ' + preset.name);
+  };
+  const exportTimelinePreset = () => {
+    if (keyframes.length < 2) return;
+    const data = {schemaVersion:1,name:timelinePresetName,frames:keyframes,duration:timelineDuration,easing:timelineEasing,repeat:timelineRepeat,tracks};
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=(timelinePresetName.toLowerCase().replace(/[^a-z0-9]+/g,'-')||'motion')+'.webd-motion.json'; a.click(); URL.revokeObjectURL(url);
+  };
   const easingOptions: Record<string, string> = { smooth: 'cubic-bezier(.22,1,.36,1)', ease: 'cubic-bezier(.25,.1,.25,1)', linear: 'linear', snappy: 'cubic-bezier(.16,1,.3,1)', custom: `cubic-bezier(${bezier.x1},${bezier.y1},${bezier.x2},${bezier.y2})` };
   const springOptions: Record<string,string> = { gentle: 'cubic-bezier(.22,1,.36,1)', bouncy: 'cubic-bezier(.34,1.56,.64,1)', stiff: 'cubic-bezier(.16,1,.3,1)' };
   const moveFrame = (event: React.PointerEvent<HTMLDivElement>) => { if (!dragFrameId || !timelineRef.current) return; const rect = timelineRef.current.getBoundingClientRect(); const at = Math.max(0, Math.min(100, Math.round(((event.clientX - rect.left) / rect.width) * 100))); setKeyframes(current => current.map(k => k.id === dragFrameId ? { ...k, at } : k).sort((a,b)=>a.at-b.at)); setFrame(current => current.id === dragFrameId ? { ...current, at } : current); };
