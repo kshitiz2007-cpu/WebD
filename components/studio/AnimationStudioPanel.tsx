@@ -105,7 +105,12 @@ export default function AnimationStudioPanel({
   const easingOptions: Record<string, string> = { smooth: 'cubic-bezier(.22,1,.36,1)', ease: 'cubic-bezier(.25,.1,.25,1)', linear: 'linear', snappy: 'cubic-bezier(.16,1,.3,1)', custom: `cubic-bezier(${bezier.x1},${bezier.y1},${bezier.x2},${bezier.y2})` };
   const springOptions: Record<string,string> = { gentle: 'cubic-bezier(.22,1,.36,1)', bouncy: 'cubic-bezier(.34,1.56,.64,1)', stiff: 'cubic-bezier(.16,1,.3,1)' };
   const moveFrame = (event: React.PointerEvent<HTMLDivElement>) => { if (!dragFrameId || !timelineRef.current) return; const rect = timelineRef.current.getBoundingClientRect(); const at = Math.max(0, Math.min(100, Math.round(((event.clientX - rect.left) / rect.width) * 100))); setKeyframes(current => current.map(k => k.id === dragFrameId ? { ...k, at } : k).sort((a,b)=>a.at-b.at)); setFrame(current => current.id === dragFrameId ? { ...current, at } : current); };
-  const addFrame = () => setKeyframes(current => [...current.filter(k=>k.at!==frame.at),{...frame,id:`frame-${frame.at}-${Date.now()}`}].sort((a,b)=>a.at-b.at));
+  const [timelineUndo, setTimelineUndo] = useState<MotionFrame[][]>([]);
+  const [timelineRedo, setTimelineRedo] = useState<MotionFrame[][]>([]);
+  const pushTimelineUndo = (next: MotionFrame[]) => { setTimelineUndo(stack => [...stack.slice(-29), keyframes]); setTimelineRedo([]); setKeyframes(next); };
+  const undoTimeline = () => { if (!timelineUndo.length) return; const prev=timelineUndo[timelineUndo.length-1]; setTimelineRedo(stack=>[...stack,keyframes]); setTimelineUndo(stack=>stack.slice(0,-1)); setKeyframes(prev); setPlayhead(0); };
+  const redoTimeline = () => { if (!timelineRedo.length) return; const next=timelineRedo[timelineRedo.length-1]; setTimelineUndo(stack=>[...stack,keyframes]); setTimelineRedo(stack=>stack.slice(0,-1)); setKeyframes(next); setPlayhead(0); };
+  const addFrame = () => pushTimelineUndo([...keyframes.filter(k=>k.at!==frame.at),{...frame,id:`frame-${frame.at}-${Date.now()}` }].sort((a,b)=>a.at-b.at));
   const loadHeroPreset = () => {
     setHeroMotionBundle(true);
     setKeyframes([
