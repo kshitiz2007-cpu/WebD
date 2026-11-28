@@ -586,6 +586,13 @@ export default function StudioWorkspace() {
     [project.files, commitFilesMutation]
   );
 
+  const handleCreateCodeFile = useCallback((filePath: string, content: string) => {
+    if (project.files[filePath]) return;
+    commitFilesMutation({ ...project.files, [filePath]: content }, filePath, `Created ${filePath}`);
+    setCodeDrawerFile(filePath);
+    setIsCodeDrawerOpen(true);
+  }, [project.files, commitFilesMutation]);
+
   const handleOpenInMonaco = useCallback((filePath: string) => {
     setDesktopGlobalStylesOpen(false);
     setDesktopGradientOpen(false);
@@ -3655,6 +3662,7 @@ export default function ${componentName}(props: ComponentProps<typeof ${primitiv
             onSelectFile={setCodeDrawerFile}
             onUpdateFile={handleUpdateFileContent}
             onRevertFile={handleRevertFile}
+            onCreateFile={handleCreateCodeFile}
           />
         </div>
 
