@@ -121,7 +121,7 @@ export default function CodeDrawer({
   }, [files, originalFiles]);
 
   const createFile = (rawPath: string, content?: string) => {
-    const path = rawPath.trim().replace(/\\\\/g, '/').replace(/^\\/+|\\/+$/g, '');
+    const path = rawPath.trim().split(String.fromCharCode(92)).join('/').split('/').filter(Boolean).join('/');
     if (!path || path.split('/').some((segment) => !segment || segment === '.' || segment === '..')) {
       setCreateError('Enter a valid project-relative path (no .. segments).');
       return;
@@ -132,10 +132,10 @@ export default function CodeDrawer({
     }
     const ext = path.split('.').pop()?.toLowerCase();
     const starter = content ?? (ext === 'tsx' || ext === 'jsx'
-      ? "export default function Page() {\\n  return (\\n    <main>New page</main>\\n  );\\n}\\n"
-      : ext === 'css' ? "/* Styles */\\n"
-      : ext === 'json' ? "{}\\n"
-      : ext === 'md' ? "# New file\\n"
+      ? "export default function Page() {\n  return (\n    <main>New page</main>\n  );\n}\n"
+      : ext === 'css' ? "/* Styles */\n"
+      : ext === 'json' ? "{}\n"
+      : ext === 'md' ? "# New file\n"
       : '');
     onCreateFile(path, starter);
     onSelectFile(path);
@@ -144,14 +144,14 @@ export default function CodeDrawer({
     setShowCreate(false);
   };
   const createRoute = () => {
-    const route = newRoutePath.trim().replace(/^\\/+|\\/+$/g, '');
+    const route = newRoutePath.trim().split('/').filter(Boolean).join('/');
     if (route.split('/').some((segment) => !segment || segment === '.' || segment === '..' || !/^[a-zA-Z0-9._-]+$/.test(segment))) {
       setCreateError('Use route segments like about, blog/post or dashboard/settings.');
       return;
     }
     const path = route ? `app/${route}/page.tsx` : 'app/page.tsx';
     const pageName = route.split('/').filter(Boolean).pop() || 'Home';
-    const content = `export default function Page() {\\n  return (\\n    <main className="min-h-screen p-8">\\n      <h1 className="text-3xl font-bold">${pageName.charAt(0).toUpperCase() + pageName.slice(1)}</h1>\\n    </main>\\n  );\\n}\\n`;
+    const content = `export default function Page() {\n  return (\n    <main className="min-h-screen p-8">\n      <h1 className="text-3xl font-bold">${pageName.charAt(0).toUpperCase() + pageName.slice(1)}</h1>\n    </main>\n  );\n}\n`;
     createFile(path, content);
     setNewRoutePath('');
   };
