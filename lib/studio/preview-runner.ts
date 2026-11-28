@@ -177,28 +177,34 @@ function buildDesignerBridgeScript(
     var presetNodes = Array.prototype.slice.call(document.querySelectorAll('[class*="webd-motion-"]'));
     var allRevealNodes = Array.from(new Set(nodes.concat(presetNodes)));
     if (forceReplay) {
+      // Deterministic Replay: cancel old WAAPI/CSS animation instances, reset reveal
+      // state, then run a fresh WAAPI reveal that doesn't rely on transition reflow.
       allRevealNodes.forEach(function(node) {
         node.classList.remove('webd-in-view', 'webd-motion-visible');
+        if (node.__webdReplayAnimation) {
+          try { node.__webdReplayAnimation.cancel(); } catch (_) {}
+          node.__webdReplayAnimation = null;
+        }
+        try {
+          node.getAnimations().forEach(function(animation) {
+            if (animation.playState === 'finished') animation.currentTime = 0;
+            animation.play();
+          });
+        } catch (_) {}
       });
-      var animatedNodes = document.querySelectorAll('*');
-      var animationRestores = [];
-      for (var ai = 0; ai < animatedNodes.length; ai++) {
-        var an = animatedNodes[ai];
-        var computedAnimation = window.getComputedStyle(an).animationName;
-        if (!computedAnimation || computedAnimation === 'none') continue;
-        animationRestores.push({ node: an, animation: an.style.animation });
-        an.style.animation = 'none';
-      }
       void document.body.offsetHeight;
-      animationRestores.forEach(function(item) { item.node.style.animation = item.animation; });
-      void document.body.offsetHeight;
-      // Explicit replay: don't depend on viewport intersection or the observer's
-      // previous state. Reveal all preset targets with a small stagger every time.
       allRevealNodes.forEach(function(node, index) {
         window.setTimeout(function() {
-          node.classList.add('webd-in-view');
-          node.classList.add('webd-motion-visible');
-        }, Math.min(index * 70, 1800));
+          node.classList.add('webd-in-view', 'webd-motion-visible');
+          if (typeof node.animate === 'function') {
+            try {
+              node.__webdReplayAnimation = node.animate(
+                [{ opacity: 0, transform: 'translate3d(0,22px,0)' }, { opacity: 1, transform: 'translate3d(0,0,0)' }],
+                { duration: 650, delay: 0, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' }
+              );
+            } catch (_) {}
+          }
+        }, Math.min(index * 90, 2200));
       });
       return;
     }
