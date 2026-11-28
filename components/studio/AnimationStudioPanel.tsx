@@ -71,6 +71,8 @@ export default function AnimationStudioPanel({
   const [dragFrameId, setDragFrameId] = useState<string | null>(null);
   const [playhead, setPlayhead] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [copiedFrame, setCopiedFrame] = useState<MotionFrame | null>(null);
   const [tracks, setTracks] = useState({position:true,scale:true,rotation:true,opacity:false,blur:false});
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const presetFileRef = useRef<HTMLInputElement | null>(null);
@@ -111,6 +113,9 @@ export default function AnimationStudioPanel({
   const undoTimeline = () => { if (!timelineUndo.length) return; const prev=timelineUndo[timelineUndo.length-1]; setTimelineRedo(stack=>[...stack,keyframes]); setTimelineUndo(stack=>stack.slice(0,-1)); setKeyframes(prev); setPlayhead(0); };
   const redoTimeline = () => { if (!timelineRedo.length) return; const next=timelineRedo[timelineRedo.length-1]; setTimelineUndo(stack=>[...stack,keyframes]); setTimelineRedo(stack=>stack.slice(0,-1)); setKeyframes(next); setPlayhead(0); };
   const addFrame = () => pushTimelineUndo([...keyframes.filter(k=>k.at!==frame.at),{...frame,id:`frame-${frame.at}-${Date.now()}` }].sort((a,b)=>a.at-b.at));
+  const duplicateFrame = () => { const nextAt=Math.min(100,frame.at+10); if(nextAt===frame.at)return; const duplicate={...frame,id:`frame-${nextAt}-${Date.now()}`,at:nextAt}; pushTimelineUndo([...keyframes.filter(k=>k.at!==nextAt),duplicate].sort((a,b)=>a.at-b.at)); setFrame(duplicate); };
+  const deleteFrame = () => { if(!keyframes.some(k=>k.id===frame.id))return; pushTimelineUndo(keyframes.filter(k=>k.id!==frame.id)); setFrame({...frame,id:'draft'}); };
+  const pasteFrame = () => { if(!copiedFrame)return; const pasted={...copiedFrame,id:`frame-${frame.at}-${Date.now()}`,at:frame.at}; pushTimelineUndo([...keyframes.filter(k=>k.at!==frame.at),pasted].sort((a,b)=>a.at-b.at)); setFrame(pasted); };
   const loadHeroPreset = () => {
     setHeroMotionBundle(true);
     setKeyframes([
@@ -166,7 +171,7 @@ export default function AnimationStudioPanel({
     if(tracks.opacity) el.style.opacity=String(value.opacity);
     if(tracks.blur) el.style.filter=`blur(${value.blur}px)`;
   };
-  useEffect(()=>{if(!isPlaying)return;const timer=window.setInterval(()=>{setPlayhead(p=>{const next=Math.min(100,p+1.6);scrubPreview(next);if(next>=100)setIsPlaying(false);return next;});},30);return()=>window.clearInterval(timer);},[isPlaying,keyframes,selected,tracks]);
+  useEffect(()=>{if(!isPlaying)return;const timer=window.setInterval(()=>{setPlayhead(p=>{const next=Math.min(100,p+1.6*playbackSpeed);scrubPreview(next);if(next>=100)setIsPlaying(false);return next;});},30);return()=>window.clearInterval(timer);},[isPlaying,keyframes,selected,tracks,playbackSpeed]);
   const previewTimeline = () => {
     const result=timelineCss(); if(!result||!selected)return;
     let style=document.getElementById('webd-motion-timeline-preview') as HTMLStyleElement|null;
@@ -355,6 +360,7 @@ export default function AnimationStudioPanel({
             <label className="flex-1 text-[10px] font-semibold text-slate-600">Position<select value={frame.at} onChange={e=>setFrame(v=>({...v,at:Number(e.target.value)}))} className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"><option value={0}>Start · 0%</option><option value={25}>25%</option><option value={50}>Middle · 50%</option><option value={75}>75%</option><option value={100}>End · 100%</option></select></label>
             <button type="button" disabled={!selected} onClick={addFrame} className="h-8 rounded-md bg-indigo-600 px-3 text-[11px] font-semibold text-white disabled:opacity-40">Add frame</button>
           </div>
+          <div className="grid grid-cols-4 gap-1"><button type="button" onClick={()=>setCopiedFrame({...frame})} className="rounded border bg-white px-1.5 py-1 text-[10px] font-semibold">Copy</button><button type="button" disabled={!copiedFrame} onClick={pasteFrame} className="rounded border bg-white px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40">Paste</button><button type="button" disabled={!keyframes.some(k=>k.id===frame.id)} onClick={duplicateFrame} className="rounded border bg-white px-1.5 py-1 text-[10px] font-semibold disabled:opacity-40">Duplicate +10%</button><button type="button" disabled={!keyframes.some(k=>k.id===frame.id)} onClick={deleteFrame} className="rounded border border-rose-200 bg-rose-50 px-1.5 py-1 text-[10px] font-semibold text-rose-600 disabled:opacity-40">Delete</button></div>
           <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
             <div className="flex items-center justify-between"><span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Timeline</span><div className="flex gap-1"><button type="button" onClick={undoTimeline} disabled={!timelineUndo.length} className="rounded border px-1.5 py-0.5 text-[10px] disabled:opacity-40" title="Undo timeline change">Undo</button><button type="button" onClick={redoTimeline} disabled={!timelineRedo.length} className="rounded border px-1.5 py-0.5 text-[10px] disabled:opacity-40" title="Redo timeline change">Redo</button><button type="button" onClick={()=>pushTimelineUndo([])} disabled={!keyframes.length} className="text-[10px] font-semibold text-rose-600 disabled:opacity-40">Clear</button></div></div>
             <div ref={timelineRef} onPointerMove={moveFrame} onPointerUp={()=>setDragFrameId(null)} onPointerCancel={()=>setDragFrameId(null)} className="relative h-9 rounded bg-slate-100 touch-none"><div className="absolute inset-x-2 top-1/2 h-px bg-slate-300"/>{[0,25,50,75,100].map(p=><span key={p} className="absolute top-0 h-full border-l border-slate-300" style={{left:p+"%"}}/>)}{keyframes.map(k=><button key={k.id} type="button" title={k.at+"% - drag"} onClick={()=>setFrame(k)} onPointerDown={e=>{e.preventDefault();setFrame(k);setDragFrameId(k.id)}} className="absolute top-1/2 z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-sm border-2 border-white bg-indigo-600 shadow" style={{left:k.at+"%",touchAction:"none"}}/>)}</div>
@@ -372,7 +378,7 @@ export default function AnimationStudioPanel({
             <div className="space-y-1">
               <div className="flex justify-between text-[10px] text-slate-500"><span>Playhead / scrub</span><span>{playhead.toFixed(0)}%</span></div>
               <input aria-label="Timeline playhead" type="range" min={0} max={100} step={0.1} value={playhead} onChange={e=>scrubPreview(Number(e.target.value))} className="w-full accent-fuchsia-600"/>
-              <div className="flex gap-1"><button type="button" onClick={()=>{scrubPreview(0);setIsPlaying(true)}} className="flex-1 rounded bg-slate-900 py-1.5 text-[10px] font-semibold text-white">Play</button><button type="button" onClick={()=>setIsPlaying(v=>!v)} className="flex-1 rounded border py-1.5 text-[10px] font-semibold text-slate-700">{isPlaying?"Pause":"Resume"}</button><button type="button" onClick={()=>{setIsPlaying(false);scrubPreview(0)}} className="flex-1 rounded border py-1.5 text-[10px] font-semibold text-slate-700">Reset</button></div>
+              <div className="mb-1 flex items-center justify-end gap-1 text-[10px]"><span className="text-slate-500">Speed</span><select aria-label="Playback speed" value={playbackSpeed} onChange={e=>setPlaybackSpeed(Number(e.target.value))} className="rounded border bg-white px-1 py-0.5"><option value={0.25}>0.25×</option><option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option><option value={4}>4×</option></select></div><div className="flex gap-1"><button type="button" onClick={()=>{scrubPreview(0);setIsPlaying(true)}} className="flex-1 rounded bg-slate-900 py-1.5 text-[10px] font-semibold text-white">Play</button><button type="button" onClick={()=>setIsPlaying(v=>!v)} className="flex-1 rounded border py-1.5 text-[10px] font-semibold text-slate-700">{isPlaying?"Pause":"Resume"}</button><button type="button" onClick={()=>{setIsPlaying(false);scrubPreview(0)}} className="flex-1 rounded border py-1.5 text-[10px] font-semibold text-slate-700">Reset</button></div>
             </div>
             <div className="space-y-1"><div className="text-[10px] font-semibold text-slate-500">Bezier curve preview</div><svg viewBox="0 0 120 70" className="w-full rounded bg-slate-50" role="img" aria-label="Easing curve graph"><path d="M10 60 L110 10" stroke="#cbd5e1" strokeDasharray="3 3" fill="none"/><path d={`M10 60 C${10+bezier.x1*100} ${60-bezier.y1*50} ${10+bezier.x2*100} ${60-bezier.y2*50} 110 10`} stroke="#4f46e5" strokeWidth="2.5" fill="none"/><circle cx={10+bezier.x1*100} cy={60-bezier.y1*50} r="3.5" fill="#a855f7"/><circle cx={10+bezier.x2*100} cy={60-bezier.y2*50} r="3.5" fill="#a855f7"/></svg></div>
           </div>
