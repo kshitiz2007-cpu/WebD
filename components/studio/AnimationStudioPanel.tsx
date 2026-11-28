@@ -157,7 +157,9 @@ export default function AnimationStudioPanel({
     if(!sorted.length) return null;
     const right=sorted.find(k=>k.at>=percent)||sorted[sorted.length-1];
     const left=sorted.slice().reverse().find(k=>k.at<=percent)||sorted[0];
-    const t=Math.max(0,Math.min(1,(percent-left.at)/Math.max(1,right.at-left.at)));
+    const rawT=Math.max(0,Math.min(1,(percent-left.at)/Math.max(1,right.at-left.at)));
+    const easeProgress=(t:number)=>{ if(timelineEasing==='linear')return t; if(timelineEasing==='snappy')return 1-Math.pow(1-t,3); if(timelineEasing==='ease')return t*t*(3-2*t); if(timelineEasing==='spring')return springPreset==='bouncy'?Math.min(1,1-Math.pow(1-t,2)*Math.cos(t*Math.PI*3)):springPreset==='stiff'?1-Math.pow(1-t,4):1-Math.pow(1-t,2.5); if(timelineEasing==='custom'){const y1=bezier.y1,y2=bezier.y2; return Math.max(0,Math.min(1,3*(1-t)*(1-t)*t*y1+3*(1-t)*t*t*y2+t*t*t));} return 1-Math.pow(1-t,3);};
+    const t=easeProgress(rawT);
     return {x:left.x+(right.x-left.x)*t,y:left.y+(right.y-left.y)*t,scale:left.scale+(right.scale-left.scale)*t,rotate:left.rotate+(right.rotate-left.rotate)*t,opacity:left.opacity+(right.opacity-left.opacity)*t,blur:left.blur+(right.blur-left.blur)*t};
   };
   const scrubPreview = (percent:number) => {
