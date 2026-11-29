@@ -77,7 +77,18 @@ export default function ComponentStudioLibrary() {
   const [selected,setSelected]=useState<Effect|null>(null);
   const [copied,setCopied]=useState('');
   const categories=Object.keys(groups);
-  const filtered=useMemo(()=>library.filter(e=>(category==='All effects'||e.category===category)&&(!query||[e.name,e.category,e.description,e.tech,e.trigger].join(' ').toLowerCase().includes(query.toLowerCase()))&&(trigger==='Any trigger'||e.trigger===trigger)&&(tech==='Any tech'||e.tech===tech)&&(intensity==='Any intensity'||e.intensity===intensity)&&(!onlyFav||favorites.includes(e.name)),[query,category,trigger,tech,intensity,onlyFav,favorites]);
+  const filtered = useMemo(() => {
+    return library.filter((e) => {
+      const matchesCategory = category === 'All effects' || e.category === category;
+      const matchesQuery = !query || [e.name, e.category, e.description, e.tech, e.trigger]
+        .join(' ').toLowerCase().includes(query.toLowerCase());
+      const matchesTrigger = trigger === 'Any trigger' || e.trigger === trigger;
+      const matchesTech = tech === 'Any tech' || e.tech === tech;
+      const matchesIntensity = intensity === 'Any intensity' || e.intensity === intensity;
+      const matchesFavorite = !onlyFav || favorites.includes(e.name);
+      return matchesCategory && matchesQuery && matchesTrigger && matchesTech && matchesIntensity && matchesFavorite;
+    });
+  }, [query, category, trigger, tech, intensity, onlyFav, favorites]);
   const copy=async(text:string,name:string)=>{try{await navigator.clipboard.writeText(text);setCopied(name);setTimeout(()=>setCopied(''),1600)}catch{}};
   const pickRandom=()=>{const list=filtered.length?filtered:library;const item=list[Math.floor(Math.random()*list.length)];setSelected(item)};
   return <main className="component-library-shell">
