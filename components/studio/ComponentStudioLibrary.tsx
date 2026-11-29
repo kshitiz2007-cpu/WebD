@@ -76,11 +76,10 @@ export default function ComponentStudioLibrary() {
   const [onlyFav,setOnlyFav]=useState(false);
   const [selected,setSelected]=useState<Effect|null>(null);
   const [copied,setCopied]=useState('');
-  const [randomName,setRandomName]=useState('');
   const categories=Object.keys(groups);
   const filtered=useMemo(()=>library.filter(e=>(category==='All effects'||e.category===category)&&(!query||[e.name,e.category,e.description,e.tech,e.trigger].join(' ').toLowerCase().includes(query.toLowerCase()))&&(trigger==='Any trigger'||e.trigger===trigger)&&(tech==='Any tech'||e.tech===tech)&&(intensity==='Any intensity'||e.intensity===intensity)&&(!onlyFav||favorites.includes(e.name)),[query,category,trigger,tech,intensity,onlyFav,favorites]);
   const copy=async(text:string,name:string)=>{try{await navigator.clipboard.writeText(text);setCopied(name);setTimeout(()=>setCopied(''),1600)}catch{}};
-  const pickRandom=()=>{const list=filtered.length?filtered:library;const item=list[Math.floor(Math.random()*list.length)];setRandomName(item.name);setSelected(item)};
+  const pickRandom=()=>{const list=filtered.length?filtered:library;const item=list[Math.floor(Math.random()*list.length)];setSelected(item)};
   return <main className="component-library-shell">
     <div className="cl-aurora cl-aurora-a"/><div className="cl-aurora cl-aurora-b"/><div className="cl-grain"/>
     <header className="cl-topbar"><div className="cl-brand"><div className="cl-logo"><Layers size={18}/></div><span>WebD <b>Component Studio</b></span><span className="cl-badge">LIBRARY</span></div><div className="cl-top-links"><span className="cl-live"><i/> Live previews</span><a href="/">Back to Studio <ArrowUpRight size={14}/></a></div></header>
