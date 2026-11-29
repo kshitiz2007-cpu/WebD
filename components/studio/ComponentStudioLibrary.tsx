@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, Sparkles, Bookmark, Shuffle, Copy, Check, X, SlidersHorizontal, ArrowUpRight, Zap, Layers, MousePointer2 } from 'lucide-react';
+import { Search, Sparkles, Bookmark, Shuffle, Copy, Check, X, SlidersHorizontal, ArrowUpRight, Layers } from 'lucide-react';
 
 type Effect = { name: string; category: string; description: string; trigger: string; tech: string; intensity: 'Low'|'Medium'|'High'|'Experimental'; prompt: string };
 
