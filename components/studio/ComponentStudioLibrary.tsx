@@ -104,6 +104,30 @@ export default function ComponentStudioLibrary() {
     <div className="cl-aurora cl-aurora-a"/><div className="cl-aurora cl-aurora-b"/><div className="cl-grain"/>
     <header className="cl-topbar"><div className="cl-brand"><div className="cl-logo"><Layers size={18}/></div><span>WebD <b>Component Studio</b></span><span className="cl-badge">LIBRARY</span></div><div className="cl-top-links"><span className="cl-live"><i/> Live previews</span><a href="/">Back to Studio <ArrowUpRight size={14}/></a></div></header>
     <section className="cl-hero"><div className="cl-eyebrow"><Sparkles size={14}/> INTERACTION PLAYGROUND</div><h1>Components that<br/><em>come alive.</em></h1><p>Explore motion, materials, spatial UI and experimental effects. Find an effect, play with it, and copy a build prompt.</p><div className="cl-hero-actions"><button className="cl-primary" onClick={()=>document.getElementById('cl-library')?.scrollIntoView({behavior:'smooth'})}>Explore library <ArrowUpRight size={16}/></button><button className="cl-secondary" onClick={pickRandom}><Shuffle size={16}/> Surprise me</button></div><div className="cl-hero-stats"><div><strong>{library.length}+</strong><span>effects</span></div><div><strong>{categories.length}</strong><span>categories</span></div><div><strong>∞</strong><span>possibilities</span></div></div></section>
+    <section className="cl-library cl-workbench">
+      <div className="cl-section-heading"><div><div className="cl-eyebrow">DESIGN WORKBENCH</div><h2>Build the look, not just the effect.</h2></div><span className="cl-badge">LIVE CONTROLS</span></div>
+      <div className="cl-workbench-tabs">
+        {(['effects','tokens','playground'] as const).map(tab=><button key={tab} className={activeTab===tab?'selected':''} onClick={()=>setActiveTab(tab)}>{tab==='effects'?'Effects':tab==='tokens'?'Design tokens':'Live playground'}</button>)}
+      </div>
+      {activeTab==='tokens'&&<div className="cl-token-layout">
+        <div className="cl-token-controls">
+          <label>Accent color <input aria-label="Accent color" type="color" value={accent} onChange={e=>setAccent(e.target.value)}/></label>
+          <label>Spacing <strong>{spacing}px</strong><input type="range" min="8" max="64" step="4" value={spacing} onChange={e=>setSpacing(Number(e.target.value))}/></label>
+          <label>Corner radius <strong>{radius}px</strong><input type="range" min="0" max="36" step="2" value={radius} onChange={e=>setRadius(Number(e.target.value))}/></label>
+          <label className="cl-switch"><input type="checkbox" checked={theme==='dark'} onChange={e=>setTheme(e.target.checked?'dark':'light')}/> Dark surfaces</label>
+          <label className="cl-switch"><input type="checkbox" checked={showGrid} onChange={e=>setShowGrid(e.target.checked)}/> Show layout grid</label>
+          <button className="cl-primary" onClick={()=>copy(`:root { --accent: ${accent}; --space-unit: ${spacing}px; --radius-card: ${radius}px; }\n.card { background: ${theme==='dark'?'#141827':'#ffffff'}; border-radius: var(--radius-card); padding: var(--space-unit); border: 1px solid ${theme==='dark'?'#ffffff18':'#dbe2ef'}; }\n::selection { background: ${accent}; color: white; }`,'Design tokens')}>{copied==='Design tokens'?<Check size={14}/>:<Copy size={14}/>} Copy CSS tokens</button>
+        </div>
+        <div className={`cl-token-preview ${theme==='light'?'light':''} ${showGrid?'grid':''}`} style={{'--token-accent':accent,'--token-space':`${spacing}px`,'--token-radius':`${radius}px`} as React.CSSProperties}>
+          <div className="cl-token-preview-card"><span className="cl-token-label">LIVE PREVIEW</span><h3>Design with intention.</h3><p>Consistent spacing, clear hierarchy, and one memorable accent.</p><button>Explore components <ArrowUpRight size={14}/></button></div>
+          <div className="cl-token-swatches"><i/><i/><i/></div>
+        </div>
+      </div>}
+      {activeTab==='playground'&&<div className="cl-playground">
+        <div className="cl-playground-copy"><div className="cl-eyebrow">INTERACTION SANDBOX</div><h3>Test the micro-interaction.</h3><p>Hover or focus the preview to see elevation, glow and motion. Toggle grid to inspect alignment.</p><label className="cl-switch"><input type="checkbox" checked={showGrid} onChange={e=>setShowGrid(e.target.checked)}/> Layout grid</label></div>
+        <button className={`cl-interaction-preview ${previewHover?'is-active':''} ${showGrid?'grid':''}`} onMouseEnter={()=>setPreviewHover(true)} onMouseLeave={()=>setPreviewHover(false)} onFocus={()=>setPreviewHover(true)} onBlur={()=>setPreviewHover(false)} onClick={()=>setPreviewHover(v=>!v)}><Sparkles size={22}/><strong>{previewHover?'That’s the feeling.':'Hover / focus / click'}</strong><span>Magnetic lift · Soft glow · Spring feedback</span></button>
+      </div>}
+    </section>
     <section id="cl-library" className="cl-library">
       <div className="cl-section-heading"><div><div className="cl-eyebrow">THE COLLECTION</div><h2>Effect library</h2></div><button className={onlyFav?'cl-fav-active':'cl-secondary'} onClick={()=>setOnlyFav(!onlyFav)}><Bookmark size={15}/> Saved ({favorites.length})</button></div>
       <div className="cl-toolbar"><label className="cl-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search effects, tags, technologies…"/><kbd>⌕</kbd></label><select value={trigger} onChange={e=>setTrigger(e.target.value)}><option>Any trigger</option>{triggers.map(v=><option key={v}>{v}</option>)}</select><select value={tech} onChange={e=>setTech(e.target.value)}><option>Any tech</option>{techs.map(v=><option key={v}>{v}</option>)}</select><select value={intensity} onChange={e=>setIntensity(e.target.value)}><option>Any intensity</option>{intensities.map(v=><option key={v}>{v}</option>)}</select></div>
