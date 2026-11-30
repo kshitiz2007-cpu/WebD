@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Search, Sparkles, Bookmark, Shuffle, Copy, Check, X, SlidersHorizontal, ArrowUpRight, Layers } from 'lucide-react';
 
@@ -73,6 +73,15 @@ export default function ComponentStudioLibrary() {
   const [tech,setTech]=useState('Any tech');
   const [intensity,setIntensity]=useState('Any intensity');
   const [favorites,setFavorites]=useState<string[]>([]);
+  const [activeTab,setActiveTab]=useState<'effects'|'tokens'|'playground'>('effects');
+  const [theme,setTheme]=useState<'dark'|'light'>('dark');
+  const [spacing,setSpacing]=useState(24);
+  const [radius,setRadius]=useState(18);
+  const [accent,setAccent]=useState('#8b78ff');
+  const [previewHover,setPreviewHover]=useState(false);
+  const [showGrid,setShowGrid]=useState(true);
+  useEffect(()=>{try{const saved=localStorage.getItem('webd-component-library-favorites');if(saved)setFavorites(JSON.parse(saved));}catch{}},[]);
+  useEffect(()=>{try{localStorage.setItem('webd-component-library-favorites',JSON.stringify(favorites));}catch{}},[favorites]);
   const [onlyFav,setOnlyFav]=useState(false);
   const [selected,setSelected]=useState<Effect|null>(null);
   const [copied,setCopied]=useState('');
