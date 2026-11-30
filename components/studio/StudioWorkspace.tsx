@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Code2, Layers, Search, SlidersHorizontal, Wrench } from 'lucide-react';
+import { Code2, Layers, Search, SlidersHorizontal, Wrench, Sparkles, X } from 'lucide-react';
+import ComponentStudioLibrary from './ComponentStudioLibrary';
+import ComponentsStudioPanel from './ComponentsStudioPanel';
 import LogicPanel from './LogicPanel';
 import AnimationStudioPanel from './AnimationStudioPanel';
 import ExportProductionModal from './ExportProductionModal';
@@ -229,6 +231,8 @@ export default function StudioWorkspace() {
   const [snapEnabled, setSnapEnabled] = useState<boolean>(true);
   const [isolatedComponentPath, setIsolatedComponentPath] = useState<string | null>(null);
   const [isLibraryModalOpen, setIsLibraryModalOpen] = useState(false);
+  const [isDesignLabOpen, setIsDesignLabOpen] = useState(false);
+  const [designLabTab, setDesignLabTab] = useState<'effects'|'snippets'>('effects');
   const [isLayoutBuilderOpen, setIsLayoutBuilderOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false);
@@ -4135,6 +4139,14 @@ export default function ${componentName}(props: ComponentProps<typeof ${primitiv
         onClose={() => setIsMultiDeviceWallOpen(false)}
       />
 
+      <button type="button" onClick={() => { setIsDesignLabOpen(true); setDesignLabTab('effects'); }} className="fixed bottom-24 right-4 z-[60] flex items-center gap-2 rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-violet-900/25 transition hover:-translate-y-1 hover:shadow-2xl lg:bottom-6 lg:right-6" aria-label="Open Design Lab"><Sparkles className="h-4 w-4"/>Design Lab</button>
+      {isDesignLabOpen && <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950/90 backdrop-blur-sm">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-slate-950 px-4 py-3 text-white">
+          <div className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-300"/><div><div className="font-semibold">Design Lab</div><div className="text-[10px] text-slate-400">Effects, tokens & reusable snippets</div></div></div>
+          <div className="flex items-center gap-2"><button onClick={()=>setDesignLabTab('effects')} className={designLabTab==='effects'?'rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold':'rounded-lg bg-white/10 px-3 py-2 text-xs'}>Effects & Tokens</button><button onClick={()=>setDesignLabTab('snippets')} className={designLabTab==='snippets'?'rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold':'rounded-lg bg-white/10 px-3 py-2 text-xs'}>Snippets</button><button onClick={()=>setIsDesignLabOpen(false)} className="rounded-lg p-2 hover:bg-white/10" aria-label="Close Design Lab"><X className="h-5 w-5"/></button></div>
+        </header>
+        <div className="min-h-0 flex-1 overflow-auto">{designLabTab==='effects' ? <ComponentStudioLibrary/> : <div className="mx-auto max-w-5xl bg-white p-4 md:p-6"><ComponentsStudioPanel onInsertSnippet={handleInsertLayoutBlock}/></div>}</div>
+      </div>}
       {actionToast && (
         <div
           role="status"
